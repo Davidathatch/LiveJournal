@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.compose.material3.carousel.rememberCarouselState
 import com.example.recorder.recorder.RecordingFile
 import com.example.recorder.recorder.RecordingWriter
+import com.example.recorder.transcription.Transcriber
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -20,6 +21,7 @@ import java.io.File
 class RecordingRepository(
     private val scope: CoroutineScope,
     private val filesDir: File,
+    private val transcriber: Transcriber,
     db: RecordingDatabase
 ) {
     private val recordingDAO = db.recordingDAO()
@@ -113,5 +115,12 @@ class RecordingRepository(
         toSave.createNewFile()
         val recordingFile = RecordingFile(toSave)
         return RecordingWriter(recordingFile)
+    }
+
+    suspend fun transcribeRecording(recordingId: Long) {
+        val recording = recordingDAO.getRecordingById(recordingId)
+        val dataFile = File(filesDir.resolve("audio"), recording.fileName)
+        val transcriptionFile = File(filesDir.resolve("transcriptions"), "test.tsv")
+        transcriber.transcribe(dataFile, transcriptionFile)
     }
 }

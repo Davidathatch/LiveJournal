@@ -11,7 +11,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 /**
  * Used to write a stream of audio to a .wav file.
  *
- * @param file: the file to save data to
+ * @param recordingFile: the file to save data to
  */
 class RecordingWriter(private val recordingFile: RecordingFile) {
     /**

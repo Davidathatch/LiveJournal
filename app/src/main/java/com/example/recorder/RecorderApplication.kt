@@ -4,12 +4,26 @@ import android.app.Application
 import androidx.room.Room
 import com.example.recorder.data.RecordingDatabase
 import com.example.recorder.data.RecordingRepository
+import com.example.recorder.transcription.Transcriber
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 
 class RecorderApplication: Application() {
-    val scope = CoroutineScope(SupervisorJob())
+    /**
+     * Coroutine scope for audio recording
+     */
+    val recordingScope = CoroutineScope(SupervisorJob())
 
+    /**
+     * Used to transcribe audio data
+     */
+    val transcriber by lazy {
+        Transcriber(assets, filesDir)
+    }
+
+    /**
+     * Database of recordings
+     */
     private val db by lazy {
         Room.databaseBuilder(
             applicationContext,
@@ -18,7 +32,10 @@ class RecorderApplication: Application() {
         ).build()
     }
 
+    /**
+     * Repository used to access and manage recording data
+     */
     val repo by lazy {
-        RecordingRepository(scope, filesDir, db)
+        RecordingRepository(recordingScope, filesDir, transcriber, db)
     }
 }

@@ -12,6 +12,9 @@ interface RecordingDAO {
     @Query("SELECT * FROM Recording")
     fun getAllRecordings(): Flow<List<Recording>>
 
+    @Query("SELECT * FROM Recording WHERE id = :id")
+    fun getRecordingById(id: Long): Recording
+
     @Insert
     fun insert(recording: Recording): Long
 

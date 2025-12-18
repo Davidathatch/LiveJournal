@@ -121,13 +121,16 @@ class NewRecordingState(
 
 
     /**
-     * Incoked when the stop button is pressed
+     * Invoked when the stop button is pressed
      */
     fun onStopBtnPressed() {
-        stateScope.launch {
+        stateScope.launch(Dispatchers.IO) {
             close()
-            onExitNewRecordingBtnPress()
+            if (recordingRowId != null) {
+                repo.transcribeRecording(recordingRowId!!)
+            }
         }
+        onExitNewRecordingBtnPress()
     }
 
     /**

@@ -10,23 +10,33 @@ import com.example.recorder.RecorderApplication
 import com.example.recorder.composables.NewRecording
 import com.example.recorder.data.Recording
 import com.example.recorder.data.RecordingRepository
+import com.example.recorder.transcription.Transcriber
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import java.io.File
 
 /**
  * Viewmodel for [com.example.recorder.MainActivity]
  *
- * @param filesDir: the directory in which data should be saved
  * @param recorderScope: the coroutine scope in which the recorder should run
  * @param repo: repository for accessing recorder data
+ * @param transcriber: used to transcribe audio data
  */
 class RecorderVM(
-    filesDir: File,
     private val recorderScope: CoroutineScope,
-    private val repo: RecordingRepository
+    private val repo: RecordingRepository,
+    private val transcriber: Transcriber
 ) : ViewModel() {
+    init {
+        recorderScope.launch(Dispatchers.IO) {
+            Log.d("VM", "Initializing transcriber...")
+            transcriber.initialize()
+        }
+    }
+
     /**
      * State for recording explorer composable
      */
@@ -105,9 +115,9 @@ class RecorderVM(
                 val app =
                     this[ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY] as RecorderApplication
                 RecorderVM(
-                    app.filesDir,
-                    app.scope,
-                    app.repo
+                    app.recordingScope,
+                    app.repo,
+                    app.transcriber
                 )
             }
         }
