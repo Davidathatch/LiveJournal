@@ -1,6 +1,7 @@
 package com.example.recorder.state
 
 import android.util.Log
+import androidx.compose.animation.core.rememberInfiniteTransition
 import com.example.recorder.data.Recording
 import com.example.recorder.data.RecordingRepository
 import com.example.recorder.data.RecordingState
@@ -13,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -58,6 +60,8 @@ class NewRecordingState(
      * to be tracked and cleaned up when necessary.
      */
     val initialized = initializedMutable
+
+    val visualizerSample get() = recorder.visualizerSample
 
     /**
      * Updates the callback that is invoked when the stop recording button is pressed.
@@ -126,9 +130,9 @@ class NewRecordingState(
     fun onStopBtnPressed() {
         stateScope.launch(Dispatchers.IO) {
             close()
-            if (recordingRowId != null) {
-                repo.transcribeRecording(recordingRowId!!)
-            }
+//            if (recordingRowId != null) {
+//                repo.transcribeRecording(recordingRowId!!)
+//            }
         }
         onExitNewRecordingBtnPress()
     }
@@ -142,7 +146,9 @@ class NewRecordingState(
                 RecorderState.READY -> {
                     try {
                         stateScope.launch {
-                            writer.beginSave(recorder.start())
+                            val pcmFlow = recorder.start()
+                            writer.beginSave(pcmFlow)
+
                         }
                     } catch (e: Exception) {
                         Log.e("Recorder Vm", "Error starting recorder", e)

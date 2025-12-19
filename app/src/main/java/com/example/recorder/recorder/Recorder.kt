@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.update
 import java.util.concurrent.atomic.AtomicReference
+import kotlin.math.abs
 
 /**
  * Used to record audio from the device mic
@@ -22,6 +23,13 @@ class Recorder {
      */
     private val stateMutable = MutableStateFlow(RecorderState.READY)
     val state = stateMutable
+
+    private val visualizerSampleMutable = MutableStateFlow(0f)
+
+    /**
+     *
+     */
+    val visualizerSample = visualizerSampleMutable
 
     /**
      * @return flow that emits byte arrays read from an audio recorder
@@ -57,6 +65,11 @@ class Recorder {
                         val buffer = ShortArray(bufferSize * 2)
                         val readAmount = audioRecord.read(buffer, 0, buffer.size)
                         if (readAmount > 0) {
+                            visualizerSampleMutable.update {
+                                val estimate = averageEstimate(buffer).toFloat()
+                                Log.d("Recorder", "Sample estimate: $estimate")
+                                estimate
+                            }
                             emit(buffer)
                         } else {
                             throw RuntimeException("Audio recorder returned error code $readAmount")
@@ -65,6 +78,7 @@ class Recorder {
                         if (isRecording) {
                             audioRecord.stop()
                             isRecording = false
+                            visualizerSampleMutable.update { 0f }
                         }
                     }
                 }
@@ -74,19 +88,36 @@ class Recorder {
             } catch (e: Exception) {
                 Log.e("Recorder", "Error while reading recorded data", e)
                 stateMutable.update { RecorderState.ERROR }
+                visualizerSampleMutable.update { 0f }
             }
 
         } catch (e: Exception) {
             Log.e("Recorder", "Error initializing recorder", e)
             stateMutable.update { RecorderState.ERROR }
+            visualizerSampleMutable.update { 0f }
         }
     }.flowOn(Dispatchers.IO)
+
+    private fun averageEstimate(audioBuffer: ShortArray): Short {
+        if (audioBuffer.size >= 25) {
+            var average = 0
+            for (i in 0..audioBuffer.size step audioBuffer.size / 25) {
+                average += abs(audioBuffer[i].toInt())
+            }
+            return ((average / 25).toShort() / Short.MAX_VALUE).coerceIn(0..1).toShort()
+        } else if (audioBuffer.isNotEmpty()) {
+            return audioBuffer[0]
+        } else {
+            return 0
+        }
+    }
 
     /**
      * Stops an ongoing recording
      */
     fun stop() {
         stateMutable.update { RecorderState.STOPPED }
+        visualizerSampleMutable.update { 0f }
     }
 
     /**
@@ -95,6 +126,7 @@ class Recorder {
     fun pause() {
         if (stateMutable.value == RecorderState.RECORDING)
             stateMutable.update { RecorderState.PAUSED }
+        visualizerSampleMutable.update { 0f }
     }
 
     /**
